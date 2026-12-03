@@ -766,14 +766,22 @@ do
   --  See `:help lsp-config` for information about keys and how to configure
   ---@type table<string, vim.lsp.Config>
   local servers = {
-    clangd = {}, -- PERSO
+    air = {},
     bashls = {},
+    basedpyright = {},
+    clangd = {}, -- PERSO
+    cypher_ls = {},
     -- shellcheck = {},
     -- gopls = {},
-    basedpyright = {},
     sqlls = {},
-    cypher_ls = {},
-    air = {},
+    stylua = {}, -- Used to format Lua code
+    texlab = {
+      root_dir = function(bufnr, on_dir)
+        local root = vim.fs.root(bufnr, { '.git', '.latexmkrc', '.texlabroot', 'texlabroot', 'Tectonic.toml' })
+        on_dir(root or vim.fs.dirname(vim.api.nvim_buf_get_name(bufnr)))
+      end,
+    },
+    -- tex-fmt = {},
     -- pyright = {},
     -- tsc = {},
     --
@@ -782,8 +790,6 @@ do
     --
     -- But for many setups, the LSP (`rust_analyzer`) will work just fine
     -- rust_analyzer = {},
-
-    stylua = {}, -- Used to format Lua code
 
     -- Special Lua Config, as recommended by neovim help docs
     lua_ls = {
@@ -842,15 +848,17 @@ do
   -- You can press `g?` for help in this menu.
   local ensure_installed = vim.tbl_keys(servers or {})
   vim.list_extend(ensure_installed, {
-    'stylua', -- Used to format Lua code PERSO
+    'air',
+    'bashls',
+    'black',
     'clang-format',
     'isort',
-    'black',
-    'shfmt',
-    'bashls',
-    'sql-formatter',
     'mdformat',
-    'air',
+    'shfmt',
+    'sql-formatter',
+    'stylua', -- Used to format Lua code PERSO
+    'texlab',
+    'tex-fmt',
     -- You can add other tools here that you want Mason to install
   })
 
@@ -870,12 +878,19 @@ do
   -- [[ Formatting ]]
   vim.pack.add { gh 'stevearc/conform.nvim' }
   require('conform').setup {
-    notify_on_error = false,
+    notify_on_error = true,
     format_on_save = function(bufnr)
       -- You can specify filetypes to autoformat on save here:
       local enabled_filetypes = {
-        -- lua = true,
-        -- python = true,
+        lua = true,
+        python = true,
+        cpp = true,
+        bash = true,
+        -- Conform can also run multiple formatters sequentially
+        sql = true,
+        markdown = true,
+        r = true,
+        latex = true,
       }
       if enabled_filetypes[vim.bo[bufnr].filetype] then
         return { timeout_ms = 500 }
@@ -896,6 +911,7 @@ do
       sql = { 'sql-formatter' },
       markdown = { 'mdformat' },
       r = { 'air' },
+      latex = { 'tex-fmt' },
       -- rust = { 'rustfmt' },
       --
       -- You can use 'stop_after_first' to run the first available formatter from the list
@@ -1011,8 +1027,10 @@ do
     'bash',
     'c',
     'cpp',
+    'csv',
     'diff',
     'html',
+    -- 'latex',
     'lua',
     'luadoc',
     'make',
@@ -1024,8 +1042,6 @@ do
     'r',
     'rnoweb',
     'yaml',
-    'latex',
-    'csv',
   }
   require('nvim-treesitter').install(parsers)
 
